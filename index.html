@@ -76,20 +76,22 @@ const CH=[{id:'ably',name:'에이블리'},{id:'zigzag',name:'지그재그'},{id:
 const CH_NAME={musinsa:'무신사',ably:'에이블리',zigzag:'지그재그','29cm':'29CM'};
 const CH_COLOR={musinsa:'#111',ably:'#ff5a8c',zigzag:'#f0469f','29cm':'#555'};
 // 4채널 비교용 공통 카테고리 → 채널별 카테고리 이름
-const CMP=[
- ['전체',{musinsa:'전체',ably:'전체',zigzag:null,'29cm':'전체'}],
- ['상의',{musinsa:'상의',ably:'상의',zigzag:'상의','29cm':'상의'}],
- ['니트',{musinsa:null,ably:null,zigzag:'니트/카디건','29cm':'니트웨어'}],
- ['아우터',{musinsa:'아우터',ably:'아우터',zigzag:'아우터','29cm':'아우터'}],
- ['바지',{musinsa:'바지',ably:'팬츠',zigzag:'팬츠','29cm':'바지'}],
- ['스커트',{musinsa:'원피스/스커트',ably:'스커트',zigzag:'스커트','29cm':'스커트'}],
- ['원피스',{musinsa:'원피스/스커트',ably:'원피스/세트',zigzag:'원피스','29cm':'원피스'}],
- ['신발',{musinsa:'신발',ably:'신발',zigzag:'슈즈','29cm':'여성슈즈'}],
- ['가방',{musinsa:'가방',ably:'가방',zigzag:'가방','29cm':'여성가방'}],
- ['주얼리·소품',{musinsa:'소품',ably:'주얼리',zigzag:'주얼리','29cm':'여성주얼리'}],
- ['잡화',{musinsa:'모자',ably:'패션소품',zigzag:'패션잡화','29cm':'여성액세서리'}],
- ['홈웨어·이너',{musinsa:'속옷/홈웨어',ably:'홈웨어',zigzag:'이너웨어/잠옷','29cm':'홈웨어'}],
- ['뷰티',{musinsa:'뷰티',ably:'뷰티',zigzag:'스킨케어','29cm':'뷰티'}]
+const CMP=[ // 채널별 카테고리 이름 후보 (앞에 있는 것 우선, 옛 데이터 이름 포함)
+ ['전체',{musinsa:['전체','의류전체'],ably:['전체','의류전체'],zigzag:['의류전체'],'29cm':['여성의류 전체','전체','의류전체']}],
+ ['상의',{musinsa:['상의','티셔츠'],ably:['상의','티셔츠'],zigzag:['상의','티셔츠'],'29cm':['상의','티셔츠']}],
+ ['블라우스·셔츠',{musinsa:['블라우스','셔츠'],ably:['블라우스','셔츠'],zigzag:['블라우스','셔츠'],'29cm':['블라우스','셔츠']}],
+ ['니트',{musinsa:['니트'],ably:['니트'],zigzag:['니트/카디건','니트'],'29cm':['니트웨어','니트']}],
+ ['아우터',{musinsa:['아우터'],ably:['아우터'],zigzag:['아우터'],'29cm':['아우터']}],
+ ['바지',{musinsa:['바지','팬츠'],ably:['팬츠'],zigzag:['팬츠'],'29cm':['바지','팬츠']}],
+ ['데님',{musinsa:['데님'],ably:['데님'],zigzag:['데님'],'29cm':['데님']}],
+ ['스커트',{musinsa:['원피스/스커트','스커트'],ably:['스커트'],zigzag:['스커트'],'29cm':['스커트']}],
+ ['원피스',{musinsa:['원피스/스커트','원피스'],ably:['원피스/세트','원피스'],zigzag:['원피스'],'29cm':['원피스']}],
+ ['신발',{musinsa:['신발'],ably:['신발'],zigzag:['슈즈','신발'],'29cm':['여성슈즈','신발']}],
+ ['가방',{musinsa:['가방'],ably:['가방'],zigzag:['가방'],'29cm':['여성가방','가방']}],
+ ['주얼리·소품',{musinsa:['소품','악세서리'],ably:['주얼리','악세서리'],zigzag:['주얼리','악세서리'],'29cm':['여성주얼리','악세서리']}],
+ ['잡화',{musinsa:['모자'],ably:['패션소품'],zigzag:['패션잡화'],'29cm':['여성액세서리']}],
+ ['홈웨어·이너',{musinsa:['속옷/홈웨어'],ably:['홈웨어'],zigzag:['이너웨어/잠옷'],'29cm':['홈웨어']}],
+ ['뷰티',{musinsa:['뷰티'],ably:['뷰티'],zigzag:['스킨케어'],'29cm':['뷰티']}]
 ];
 const DATES=(window.BEST_DATES||[]).slice().sort();
 window.BEST_DATA=window.BEST_DATA||{};
@@ -101,7 +103,11 @@ const safeUrl=u=>/^https:\/\//.test(u||'')?u:'#';
 const won=n=>n==null?'':Number(n).toLocaleString('ko-KR')+'원';
 function save(){try{localStorage.setItem('bestArchiveState',JSON.stringify({ch:st.ch,cat:st.cat}));}catch(e){}}
 
-function loadDay(d){return new Promise(res=>{if(window.BEST_DATA[d])return res(window.BEST_DATA[d]);const s=document.createElement('script');s.src='data/'+d+'.js';s.onload=()=>res(window.BEST_DATA[d]||null);s.onerror=()=>res(null);document.head.appendChild(s);});}
+async function loadDay(d){
+  if(window.BEST_DATA[d])return window.BEST_DATA[d];
+  try{const r=await fetch('data/'+d.slice(0,4)+'/'+d+'.json.gz');if(r.ok){const txt=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text();return window.BEST_DATA[d]=JSON.parse(txt);}}catch(e){}
+  return new Promise(res=>{const s=document.createElement('script');s.src='data/'+d+'.js';s.onload=()=>res(window.BEST_DATA[d]||null);s.onerror=()=>res(null);document.head.appendChild(s);});
+}
 function nearest(d){if(!DATES.length)return null;if(DATES.includes(d))return d;let best=DATES[0];for(const x of DATES){if(x<=d)best=x;}return best;}
 
 function card(it,ch){
@@ -120,6 +126,7 @@ function renderTabs(){
 }
 async function render(){
   $('date').value=st.date||'';
+  if(st.date&&!window.BEST_DATA[st.date])$('main').innerHTML='<div class="empty">불러오는 중…</div>';
   const day=st.date?await loadDay(st.date):null;
   renderTabs();
   const main=$('main');
@@ -139,7 +146,7 @@ async function render(){
     $('chips').innerHTML=names.map(n=>`<button data-cat="${esc(n)}" class="${n===st.cat?'on':''}">${esc(n)}</button>`).join('');
     const map=CMP.find(c=>c[0]===st.cat)[1];
     const secs=['ably','zigzag','29cm','musinsa'].map(ch=>{
-      const cname=map[ch]; const cat=cname&&day[ch]&&day[ch].cats.find(c=>c.name===cname);
+      const cat=day[ch]&&(map[ch]||[]).map(n=>day[ch].cats.find(c=>c.name===n&&c.items.length)).find(Boolean); const cname=cat&&cat.name;
       const items=cat?cat.items.slice(0,15):[];
       return `<section><h2><span class="dot" style="background:${CH_COLOR[ch]}"></span>${CH_NAME[ch]} <small>${cname?esc(cname)+' TOP '+items.length:'해당 카테고리 없음'}</small></h2>${items.length?`<div class="row">${items.map(it=>card(it)).join('')}</div>`:'<div class="note">수집된 상품이 없어요.</div>'}</section>`;
     }).join('');
@@ -153,7 +160,7 @@ async function render(){
   $('chips').innerHTML=cats.map(c=>`<button data-cat="${esc(c.name)}" class="${c.name===st.cat?'on':''}">${esc(c.name)}</button>`).join('');
   const cat=cats.find(c=>c.name===st.cat);
   const t=new Date(chd.collectedAt);
-  main.innerHTML=cat?`<p class="meta">${CH_NAME[st.ch]} · ${esc(cat.name)} · ${t.toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})} 수집 · ${cat.items.length}개</p><div class="grid">${cat.items.map(it=>card(it)).join('')}</div>`:'<div class="empty">카테고리가 없어요.</div>';
+  main.innerHTML=cat?`<p class="meta">${CH_NAME[st.ch]} · ${esc(cat.name)} · ${isNaN(t)?esc(st.date):t.toLocaleString('ko-KR',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})} 수집${chd.source==='searchformer'?' (서치포미 데이터)':''} · ${cat.items.length}개</p><div class="grid">${cat.items.map(it=>card(it)).join('')}</div>`:'<div class="empty">카테고리가 없어요.</div>';
 }
 function setDate(d){st.date=d;const n=$('dnote');n.textContent=DATES.length?`저장된 날짜 ${DATES.length}일 (${DATES[0]} ~ ${DATES[DATES.length-1]})`:'';render();}
 
