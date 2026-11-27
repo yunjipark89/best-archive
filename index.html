@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>베스트 아카이브</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1b1b1b;--sub:#777;--line:#e4e2dc;--hot:#ff3d6e;
+ --musinsa:#111;--ably:#ff5a8c;--zigzag:#f0469f;--c29:#2a2a2a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px max(3vw,14px) 10px}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.5px}
+.datebox{display:flex;align-items:center;gap:6px}
+.datebox button{width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:16px;cursor:pointer}
+.datebox input{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:15px;background:#fff}
+.note{font-size:13px;color:var(--sub)}
+.search{margin-left:auto;height:36px;border:1px solid var(--line);border-radius:18px;padding:0 14px;font:inherit;width:min(260px,100%);background:#fff}
+.tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding:0 max(3vw,14px) 10px;scrollbar-width:none}
+.tabs button{flex:none;height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button[data-ch=ably].on{background:var(--ably);border-color:var(--ably)}
+.tabs button[data-ch=zigzag].on{background:var(--zigzag);border-color:var(--zigzag)}
+.chips button{flex:none;height:32px;padding:0 12px;border-radius:16px;border:0;background:#ebe9e3;font:inherit;font-size:14px;cursor:pointer}
+.chips button.on{background:var(--ink);color:#fff}
+main{padding:16px max(3vw,14px) 60px}
+.meta{font-size:13px;color:var(--sub);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:18px 12px}
+.card{display:block;position:relative}
+.thumb{position:relative;aspect-ratio:3/4;background:#e9e7e1;border-radius:8px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .noimg{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--sub)}
+.rank{position:absolute;left:0;top:0;min-width:28px;height:28px;padding:0 6px;background:var(--ink);color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border-bottom-right-radius:8px}
+.rank.t3{background:var(--hot)}
+.shop{font-size:12px;font-weight:600;margin-top:7px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{font-size:13px;color:#333;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.price{margin-top:4px;font-weight:800;font-size:15px;white-space:nowrap}
+.price .d{color:var(--hot);margin-right:5px}
+.extra{font-size:12px;color:var(--sub);margin-top:2px}
+.card:hover .name{text-decoration:underline}
+.cmp{display:grid;gap:26px}
+.cmp section h2{font-size:17px;margin:0 0 10px;display:flex;gap:8px;align-items:baseline}
+.cmp section h2 small{font-size:13px;color:var(--sub);font-weight:400}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:140px;gap:10px;overflow-x:auto;padding-bottom:6px}
+.empty{padding:60px 0;text-align:center;color:var(--sub)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+@media(max-width:600px){header{position:static}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.search{margin-left:0;width:100%}h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>베스트 아카이브</h1>
+    <div class="datebox">
+      <button id="prev" title="이전 수집일">‹</button>
+      <input type="date" id="date">
+      <button id="next" title="다음 수집일">›</button>
+    </div>
+    <span class="note" id="dnote"></span>
+    <input class="search" id="q" placeholder="상품명·쇼핑몰 검색 (이 날짜 전체)">
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="main"><div class="empty">데이터를 불러오는 중…</div></main>
+
+<script src="data/dates.js"></script>
+<script>
+{
+const CH=[{id:'ably',name:'에이블리'},{id:'zigzag',name:'지그재그'},{id:'29cm',name:'29CM'},{id:'musinsa',name:'무신사'},{id:'compare',name:'4채널 비교'}];
+const CH_NAME={musinsa:'무신사',ably:'에이블리',zigzag:'지그재그','29cm':'29CM'};
+const CH_COLOR={musinsa:'#111',ably:'#ff5a8c',zigzag:'#f0469f','29cm':'#555'};
+// 4채널 비교용 공통 카테고리 → 채널별 카테고리 이름
+const CMP=[
+ ['전체',{musinsa:'전체',ably:'전체',zigzag:null,'29cm':'전체'}],
+ ['상의',{musinsa:'상의',ably:'상의',zigzag:'상의','29cm':'상의'}],
+ ['니트',{musinsa:null,ably:null,zigzag:'니트/카디건','29cm':'니트웨어'}],
+ ['아우터',{musinsa:'아우터',ably:'아우터',zigzag:'아우터','29cm':'아우터'}],
+ ['바지',{musinsa:'바지',ably:'팬츠',zigzag:'팬츠','29cm':'바지'}],
+ ['스커트',{musinsa:'원피스/스커트',ably:'스커트',zigzag:'스커트','29cm':'스커트'}],
+ ['원피스',{musinsa:'원피스/스커트',ably:'원피스/세트',zigzag:'원피스','29cm':'원피스'}],
+ ['신발',{musinsa:'신발',ably:'신발',zigzag:'슈즈','29cm':'여성슈즈'}],
+ ['가방',{musinsa:'가방',ably:'가방',zigzag:'가방','29cm':'여성가방'}],
+ ['주얼리·소품',{musinsa:'소품',ably:'주얼리',zigzag:'주얼리','29cm':'여성주얼리'}],
+ ['잡화',{musinsa:'모자',ably:'패션소품',zigzag:'패션잡화','29cm':'여성액세서리'}],
+ ['홈웨어·이너',{musinsa:'속옷/홈웨어',ably:'홈웨어',zigzag:'이너웨어/잠옷','29cm':'홈웨어'}],
+ ['뷰티',{musinsa:'뷰티',ably:'뷰티',zigzag:'스킨케어','29cm':'뷰티'}]
+];
+const DATES=(window.BEST_DATES||[]).slice().sort();
+window.BEST_DATA=window.BEST_DATA||{};
+let st={date:null,ch:'ably',cat:null,q:''};
+try{Object.assign(st,JSON.parse(localStorage.getItem('bestArchiveState')||'{}'));}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'#';
+const won=n=>n==null?'':Number(n).toLocaleString('ko-KR')+'원';
+function save(){try{localStorage.setItem('bestArchiveState',JSON.stringify({ch:st.ch,cat:st.cat}));}catch(e){}}
+
+function loadDay(d){return new Promise(res=>{if(window.BEST_DATA[d])return res(window.BEST_DATA[d]);const s=document.createElement('script');s.src='data/'+d+'.js';s.onload=()=>res(window.BEST_DATA[d]||null);s.onerror=()=>res(null);document.head.appendChild(s);});}
+function nearest(d){if(!DATES.length)return null;if(DATES.includes(d))return d;let best=DATES[0];for(const x of DATES){if(x<=d)best=x;}return best;}
+
+function card(it,ch){
+  const t3=it.r<=3?' t3':'';
+  return `<a class="card" href="${esc(safeUrl(it.u))}" target="_blank" rel="noopener">
+   <div class="thumb">${it.i?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(safeUrl(it.i))}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'noimg',textContent:'이미지 없음'}))">`:'<div class="noimg">이미지 없음</div>'}<span class="rank${t3}">${esc(it.r)}</span></div>
+   ${ch?`<div class="shop"><span class="dot" style="background:${CH_COLOR[ch]}"></span>${esc(CH_NAME[ch])} · ${esc(it.s)}</div>`:`<div class="shop">${esc(it.s)}</div>`}
+   <div class="name">${esc(it.n)}</div>
+   <div class="price">${it.d?`<span class="d">${esc(it.d)}%</span>`:''}${esc(won(it.p))}</div>
+   ${it.x?`<div class="extra">${esc(it.x)}</div>`:''}
+  </a>`;
+}
+
+function renderTabs(){
+  $('tabs').innerHTML=CH.map(c=>`<button data-ch="${c.id}" class="${st.ch===c.id?'on':''}">${c.name}</button>`).join('');
+}
+async function render(){
+  $('date').value=st.date||'';
+  const day=st.date?await loadDay(st.date):null;
+  renderTabs();
+  const main=$('main');
+  if(!day){$('chips').innerHTML='';main.innerHTML=`<div class="empty">${DATES.length?'이 날짜에는 저장된 데이터가 없어요.':'아직 저장된 데이터가 없어요.'}</div>`;return;}
+  const q=st.q.trim().toLowerCase();
+  if(q){ // 검색: 이 날짜 모든 채널·카테고리
+    $('chips').innerHTML='';
+    const seen=new Set(),hits=[];
+    for(const ch of Object.keys(day)) for(const c of day[ch].cats) for(const it of c.items){
+      if(((it.n||'')+' '+(it.s||'')).toLowerCase().includes(q)&&!seen.has(it.u)){seen.add(it.u);hits.push({...it,ch,cat:c.name});}
+    }
+    main.innerHTML=`<p class="meta">"${esc(st.q)}" 검색 결과 ${hits.length}개 · ${esc(st.date)}</p>`+(hits.length?`<div class="grid">${hits.map(h=>card(h,h.ch)).join('')}</div>`:'<div class="empty">검색 결과가 없어요.</div>');
+    return;
+  }
+  if(st.ch==='compare'){
+    const names=CMP.map(c=>c[0]); if(!names.includes(st.cat)) st.cat='아우터';
+    $('chips').innerHTML=names.map(n=>`<button data-cat="${esc(n)}" class="${n===st.cat?'on':''}">${esc(n)}</button>`).join('');
+    const map=CMP.find(c=>c[0]===st.cat)[1];
+    const secs=['ably','zigzag','29cm','musinsa'].map(ch=>{
+      const cname=map[ch]; const cat=cname&&day[ch]&&day[ch].cats.find(c=>c.name===cname);
+      const items=cat?cat.items.slice(0,15):[];
+      return `<section><h2><span class="dot" style="background:${CH_COLOR[ch]}"></span>${CH_NAME[ch]} <small>${cname?esc(cname)+' TOP '+items.length:'해당 카테고리 없음'}</small></h2>${items.length?`<div class="row">${items.map(it=>card(it)).join('')}</div>`:'<div class="note">수집된 상품이 없어요.</div>'}</section>`;
+    }).join('');
+    main.innerHTML=`<p class="meta">${esc(st.date)} · 채널별 상위 15개 · 상품을 누르면 해당 상품 페이지로 이동해요</p><div class="cmp">${secs}</div>`;
+    return;
+  }
+  const chd=day[st.ch];
+  if(!chd){$('chips').innerHTML='';main.innerHTML='<div class="empty">이 날짜에는 이 채널 데이터가 없어요.</div>';return;}
+  const cats=chd.cats.filter(c=>c.items.length);
+  if(!cats.find(c=>c.name===st.cat)) st.cat=cats[0]&&cats[0].name;
+  $('chips').innerHTML=cats.map(c=>`<button data-cat="${esc(c.name)}" class="${c.name===st.cat?'on':''}">${esc(c.name)}</button>`).join('');
+  const cat=cats.find(c=>c.name===st.cat);
+  const t=new Date(chd.collectedAt);
+  main.innerHTML=cat?`<p class="meta">${CH_NAME[st.ch]} · ${esc(cat.name)} · ${t.toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})} 수집 · ${cat.items.length}개</p><div class="grid">${cat.items.map(it=>card(it)).join('')}</div>`:'<div class="empty">카테고리가 없어요.</div>';
+}
+function setDate(d){st.date=d;const n=$('dnote');n.textContent=DATES.length?`저장된 날짜 ${DATES.length}일 (${DATES[0]} ~ ${DATES[DATES.length-1]})`:'';render();}
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.ch=b.dataset.ch;st.cat=null;st.q='';$('q').value='';save();render();});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.cat=b.dataset.cat;save();render();window.scrollTo(0,0);});
+$('date').addEventListener('change',e=>{const v=e.target.value;if(!v)return;const n=nearest(v);if(n!==v&&n){$('dnote').textContent=`${v} 데이터가 없어서 가장 가까운 이전 날짜(${n})를 보여드려요`;st.date=n;render();}else setDate(v);});
+$('prev').addEventListener('click',()=>{const i=DATES.indexOf(st.date);if(i>0)setDate(DATES[i-1]);});
+$('next').addEventListener('click',()=>{const i=DATES.indexOf(st.date);if(i>=0&&i<DATES.length-1)setDate(DATES[i+1]);});
+let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value;render();},250);});
+if(DATES.length){$('date').min=DATES[0];$('date').max=DATES[DATES.length-1];}
+setDate(DATES[DATES.length-1]||null);
+}
+</script>
+</body>
+</html>
