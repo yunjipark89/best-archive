@@ -19,7 +19,7 @@ async function grab(label){
 for(let i=0;i<20&&!leafs("랭킹").length;i++)await sleep(300);
 if(!/\/ranking/.test(location.pathname)){const r=leafs("랭킹");r[0].click();for(let i=0;i<30&&!leafs("플레이스").length;i++)await sleep(300);await sleep(4000);}
 const out={channel:"ably",collectedAt:new Date().toISOString(),cats:[]};
-const plan=[["전체","전체",null],["패션","패션 전체","패션"],["상의","상의","상의"],["아우터","아우터","아우터"],["팬츠","팬츠","팬츠"],["스커트","스커트","스커트"],["원피스/세트","원피스/세트","원피스/세트"],["트레이닝","트레이닝","트레이닝"],["빅사이즈","빅사이즈","빅사이즈"],["신발","신발","신발"],["가방","가방","가방"],["패션소품","패션소품","패션소품"],["주얼리","주얼리","주얼리"],["언더웨어","언더웨어","언더웨어"],["홈웨어","홈웨어","홈웨어"],["뷰티","뷰티","뷰티"],["라이프","라이프","라이프"],["디지털","디지털","디지털"],["푸드","푸드","푸드"]];
+const plan=[["전체","전체",null],["패션","패션 전체","패션"],["상의","상의","상의"],["아우터","아우터","아우터"],["팬츠","팬츠","팬츠"],["스커트","스커트","스커트"],["원피스/세트","원피스/세트","원피스/세트"],["트레이닝","트레이닝","트레이닝"],["빅사이즈","빅사이즈","빅사이즈"],["비치웨어","비치웨어","비치웨어"],["신발","신발","신발"],["가방","가방","가방"],["패션소품","패션소품","패션소품"],["주얼리","주얼리","주얼리"],["언더웨어","언더웨어","언더웨어"],["홈웨어","홈웨어","홈웨어"],["뷰티","뷰티","뷰티"],["라이프","라이프","라이프"],["디지털","디지털","디지털"],["푸드","푸드","푸드"]];
 for(const [key,name,label] of plan){
   try{ window.__prog=(out.cats.length+1)+"번째 카테고리";let items=await grab(label);for(let t=0;t<2&&items.length<N;t++){await sleep(2000);const again=await grab(label);if(again.length>items.length)items=again;}out.cats.push({key,name,items}); }catch(e){ window.__prog=(out.cats.length+1)+"번째 카테고리";out.cats.push({key,name,items:[],err:String(e)}); }
 }
